@@ -1,0 +1,44 @@
+name: APK olustur
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Projeyi al
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Gradle kur
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: APK derle
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: APK dosyasini yukle
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Galeri-Duzenleyici-APK
+          path: app/build/outputs/apk/debug/*.apk
+
+      - name: Hata kaydini yukle (derleme basarisiz olursa)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: derleme-hata-kaydi
+          path: build.log
